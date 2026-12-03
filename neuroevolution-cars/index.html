@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neuroevolution Cars · watch neural networks learn to drive</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Neuroevolution Cars</h1>
+      <p class="sub">A population of neural-network cars learns to drive by trial, error and natural selection. Each track runs from easy to expert.</p>
+    </div>
+    <nav>
+      <a href="bench.html" title="Train without graphics and measure how many generations each track takes">Benchmark</a>
+      <a href="#how" id="howLink">How it works</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="world-wrap">
+        <canvas id="world" aria-label="Race track with cars"></canvas>
+        <div class="hud">
+          <div class="hud-gen">Generation <b id="hudGen">1</b></div>
+          <div class="hud-track" id="hudTrack">Track 1/6 · Oval</div>
+          <div class="hud-alive" id="hudAlive">Driving 50 / 50</div>
+        </div>
+        <div class="legend-cars">
+          <span><i class="sw sw-leader"></i>leader + its sensors</span>
+          <span><i class="sw sw-champ"></i>last generation's best (copied unchanged)</span>
+          <span><i class="sw sw-car"></i>driving</span>
+          <span><i class="sw sw-dead">✕</i>crashed</span>
+          <span><i class="sw sw-ghost"></i>last best path</span>
+        </div>
+        <div class="banner" id="banner" aria-live="polite"></div>
+      </div>
+
+      <div class="controls">
+        <button id="btnPlay" class="primary" title="Pause / play (Space)">Pause</button>
+        <label class="ctl">Speed
+          <select id="speed">
+            <option value="1">1×</option>
+            <option value="2" selected>2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+            <option value="20">20×</option>
+            <option value="60">60×</option>
+            <option value="max">Max</option>
+          </select>
+        </label>
+        <button id="btnSkip" title="End this generation now and breed the next one (N)">Skip generation</button>
+        <label class="ctl">Track
+          <select id="trackSelect"></select>
+        </label>
+        <button id="btnRestart" title="Throw away every brain and start again from random ones (R)">Restart from scratch</button>
+        <span class="speed-readout" id="speedReadout"></span>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Learning curve</h2>
+          <div class="chart-legend">
+            <span><i class="line l-best"></i>Best car</span>
+            <span><i class="line l-avg"></i>Population average</span>
+            <span><i class="line l-track"></i>Track change</span>
+          </div>
+        </div>
+        <p class="hint">How far along the target distance (2 laps) the cars got, for every generation so far. Hover for details.</p>
+        <div class="chart-wrap">
+          <canvas id="chart" aria-label="Learning curve chart"></canvas>
+          <div class="tooltip" id="chartTip"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="how">
+        <h2>How it works</h2>
+        <div class="how">
+          <div>
+            <h3>1 · Sense</h3>
+            <p>Each car casts <b>7 distance sensors</b> (at −90°, −50°, −20°, 0°, 20°, 50°, 90°, up to 180 px). Together with its own speed that gives <b>8 numbers</b> between 0 and 1.</p>
+          </div>
+          <div>
+            <h3>2 · Think</h3>
+            <p>A small <b>neural network</b>: 8 inputs → <span id="howHidden">10</span> hidden neurons → 2 outputs, all with tanh. The outputs are <b>steering</b> (−1 left … +1 right) and <b>throttle</b> (+ accelerate, − brake). It makes 60 decisions per simulated second.</p>
+          </div>
+          <div>
+            <h3>3 · Score</h3>
+            <p>A car is out when it <b>crashes</b>, <b>stalls</b> (no progress for 100 ticks) or <b>turns around</b>. Its <b>fitness</b> is how far it got along the track, plus a bonus for finishing quickly.</p>
+          </div>
+          <div>
+            <h3>4 · Evolve</h3>
+            <p>No backpropagation: a <b>genetic algorithm</b> keeps the 4 best brains unchanged, breeds the rest from the top 20% (crossover per neuron), adds Gaussian <b>mutation</b> to the weights, and adds 2 random newcomers. Then every car resets to the start line.</p>
+          </div>
+          <div>
+            <h3>5 · Curriculum</h3>
+            <p>When a car completes <b>2 laps</b> the track is mastered and training moves on to the next, harder track. With <i>Transfer brains</i> on, the population carries its experience over. Otherwise it starts again from random brains.</p>
+          </div>
+          <div>
+            <h3>6 · Adapt</h3>
+            <p>If the best car does not improve for 4 generations, mutation strength grows by 25% each generation (up to 3×) so the search takes bigger jumps. It resets as soon as there is progress.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <h2>Right now</h2>
+        <div class="tiles">
+          <div class="tile"><span class="k">Generations on this track</span><span class="v" id="stTrackGen">1</span></div>
+          <div class="tile"><span class="k">Leader progress</span><span class="v" id="stLeader">0%</span></div>
+          <div class="tile"><span class="k">Best so far (this track)</span><span class="v" id="stBest">–</span></div>
+          <div class="tile"><span class="k">Best finish time</span><span class="v" id="stTime">–</span></div>
+          <div class="tile"><span class="k">Mutation strength</span><span class="v" id="stMut">0.30</span></div>
+          <div class="tile"><span class="k">Simulated time</span><span class="v" id="stSimTime">0 s</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Tracks</h2>
+        <ol class="tracks" id="trackList"></ol>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Leader's brain</h2>
+          <div class="chart-legend small">
+            <span><i class="dot d-pos"></i>positive</span>
+            <span><i class="dot d-neg"></i>negative</span>
+          </div>
+        </div>
+        <canvas id="net" aria-label="Neural network of the leading car"></canvas>
+        <p class="hint">Live activations of the leading car. Lines are weights: thicker means stronger.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Settings</h2>
+        <div class="settings">
+          <label>Population <output id="popOut">50</output>
+            <input type="range" id="pop" min="10" max="300" step="10" value="50"></label>
+          <label>Mutation rate <output id="rateOut">0.10</output>
+            <input type="range" id="rate" min="0.01" max="0.5" step="0.01" value="0.1"></label>
+          <label>Mutation strength <output id="strOut">0.30</output>
+            <input type="range" id="strength" min="0.05" max="1" step="0.05" value="0.3"></label>
+          <label>Laps to master <output id="lapsOut">2</output>
+            <input type="range" id="laps" min="1" max="3" step="1" value="2"></label>
+          <label class="row">Hidden neurons
+            <select id="hidden">
+              <option value="4">4</option><option value="6">6</option><option value="8">8</option>
+              <option value="10" selected>10</option><option value="16">16</option><option value="24">24</option>
+            </select></label>
+          <label class="check"><input type="checkbox" id="autoAdvance" checked> Auto-advance to the next track when mastered</label>
+          <label class="check"><input type="checkbox" id="transfer"> Transfer brains between tracks</label>
+          <label class="check"><input type="checkbox" id="showSensors" checked> Show leader's sensors</label>
+          <label class="check"><input type="checkbox" id="showGhost" checked> Show last best path</label>
+          <label class="check"><input type="checkbox" id="showDead" checked> Show crash marks</label>
+          <p class="hint">Population, mutation and laps apply from the next generation. Changing hidden neurons restarts training.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Event log</h2>
+        <ul class="log" id="log"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <script src="js/rng.js"></script>
+  <script src="js/nn.js"></script>
+  <script src="js/tracks.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/genetic.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/netview.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
