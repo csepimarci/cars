@@ -7,7 +7,6 @@ move on to a harder track.
 
 **▶ Live demo:** https://<your-username>.github.io/neuroevolution-cars/
 
-![Screenshot](docs/screenshot.jpg)
 
 **No install, no build, no dependencies.** It is plain HTML + JavaScript.
 
